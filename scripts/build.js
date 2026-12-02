@@ -9,14 +9,31 @@ const upstream = path.join(root, "upstream/spicy-lyrics");
 async function build() {
   // Use the actual upstream page DOM; only layout CSS is changed for the cards.
   const page = await fs.readFile(path.join(upstream, "src/components/Pages/PageView.ts"), "utf8");
-  const markup = page.match(/elem\.innerHTML = `([\s\S]*?)`;/)?.[1];
+  let markup = page.match(/elem\.innerHTML = `([\s\S]*?)`;/)?.[1];
+  // PageView 6.6 adds the loading skeleton through a template interpolation.
+  // This standalone build deliberately extracts the DOM template rather than
+  // executing PageView, so materialize that one static fragment here.
+  if (markup?.includes("${SkeletonMarkup}")) {
+    const skeleton = await fs.readFile(path.join(upstream, "src/utils/Lyrics/LyricsSkeleton.ts"), "utf8");
+    const label = skeleton.match(/const DEFAULT_LABEL = "([^"]+)";/)?.[1];
+    const widths = skeleton.match(/const LINE_WIDTHS = \[([^\]]+)\];/)?.[1]
+      ?.split(",").map(value => Number(value.trim()));
+    if (!label || !widths?.every(Number.isFinite)) throw new Error("Could not extract the upstream lyrics skeleton");
+    const lines = widths.map((width, index) => `<div class="SkeletonLine" style="width: ${width}%; --i: ${index}"></div>`).join("");
+    const skeletonMarkup = `<div class="LyricsSkeleton"><div class="SkeletonLines" aria-hidden="true">${lines}</div><div class="SkeletonStatus" role="status" aria-live="polite"><span class="SkeletonLabel">${label}</span><span class="SkeletonDots" aria-hidden="true"><i></i><i></i><i></i></span></div></div>`;
+    markup = markup.replace("${SkeletonMarkup}", skeletonMarkup);
+  }
   if (!markup?.includes('class="NowBar"') || !markup.includes('class="LyricsContainer"')) throw new Error("Upstream page structure changed");
   await fs.mkdir(path.join(root, "dist"), { recursive: true });
   await fs.writeFile(path.join(root, "dist/page.html"), markup);
   const bootstrap = await fs.readFile(path.join(root, "standalone/bootstrap.js"), "utf8");
   const boundaries = new Set([
     "components/Pages/PageView.ts", "components/Global/SpotifyPlayer.ts",
-    "components/Utils/CompactMode.ts", "components/Utils/PopupLyrics.ts", "utils/Lyrics/fetchLyrics.ts"
+    "components/Utils/CompactMode.ts", "components/Utils/PopupLyrics.ts", "utils/Lyrics/fetchLyrics.ts",
+    // The standalone card has no Spotify page, desktop fullscreen, or dynamic
+    // background. Keep those host-only facilities at the card boundary as the
+    // upstream renderer grows new connections to them.
+    "components/DynamicBG/dynamicBackground.ts", "utils/ttmlReviewer.ts"
   ]);
   const result = await esbuild.build({
     absWorkingDir: root, entryPoints: ["standalone/main.ts"], bundle: true,

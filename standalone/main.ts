@@ -7,7 +7,7 @@ import { ClearLyricsContentArrays } from "../upstream/spicy-lyrics/src/utils/Lyr
 import { ScrollToActiveLine, InitializeScrollEvents, ResetLastLine, CleanupScrollEvents } from "../upstream/spicy-lyrics/src/utils/Scrolling/ScrollToActiveLine";
 import { ScrollSimplebar, ClearScrollSimplebar } from "../upstream/spicy-lyrics/src/utils/Scrolling/Simplebar/ScrollSimplebar";
 import { CleanUpIsByCommunity } from "../upstream/spicy-lyrics/src/utils/Lyrics/Applyer/Credits/ApplyIsByCommunity";
-import { $lyricsContainerExists, $currentLyricsType, $currentLyricsData, $simpleLyricsMode } from "../upstream/spicy-lyrics/src/utils/stores";
+import { $lyricsContainerExists, $currentLyricsType, $currentLyricsData, $rendererVisualStyle } from "../upstream/spicy-lyrics/src/utils/stores";
 import "simplebar/dist/simplebar.css";
 import "../upstream/spicy-lyrics/src/css/Lyrics/main.css";
 import "../upstream/spicy-lyrics/src/css/Lyrics/Mixed.css";
@@ -120,7 +120,9 @@ window.addEventListener("message", event => {
   if (type === "config") {
     options = data || {};
     setOffset(options.lyricsOffset);
-    $simpleLyricsMode.set(matchMedia("(prefers-reduced-motion: reduce)").matches);
+    // Spicy Lyrics 6.5 renamed the old simple renderer setting.  The bloom
+    // renderer remains its reduced-motion-friendly equivalent.
+    $rendererVisualStyle.set(matchMedia("(prefers-reduced-motion: reduce)").matches ? "bloom" : "spring");
     layout(fullscreen || (options.card || options.layout) === "vertical");
   } else if (type === "playback") {
     const changed = playback?.track?.id !== data.track?.id;

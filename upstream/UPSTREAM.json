@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/Spikerko/spicy-lyrics",
-  "commit": "d804ca34c39e255495ddeaee61dc1a9eb6f81197",
+  "commit": "7c637a2f5fbe60d25ca282caba9d16eeb878a72c",
   "license": "AGPL-3.0",
   "description": "Unmodified source clone pinned as a Git submodule. Standalone adaptations live outside this directory."
 }
